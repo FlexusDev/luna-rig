@@ -21,6 +21,7 @@ export class Session {
     this.clock = clock;
     /** @type {Ear | null} */ this.ear = null;
     /** @type {RigLink | null} */ this.link = null;
+    /** @type {((m: Uint8Array) => void) | null} what the FM-1 says that is not the rig's: SPUR */ this.other = null;
     /** @type {import('./core/ear.js').Picture | null} */ this.picture = null;
     /** @type {Finding[][]} */ this.looks = [];
     /** @type {Finding[]} */ this.findings = [];
@@ -71,6 +72,7 @@ export class Session {
     this.disconnect();
     const link = new RigLink(transport, {
       band: (index, db) => { this.ear?.fm1Band(index, db); this.feel(index, db); },
+      other: (m) => this.other?.(m),
       change: () => { this.heart?.status(link.status, this.clock.now() / 1000); this.changed(); },
       closed: () => { if (this.link === link) { this.link = null; this.heart?.forget(); this.changed(); } },
     }, this.clock);

@@ -16,7 +16,8 @@ export const clock = (/** @type {number} */ seconds) => {
 const size = (/** @type {number} */ bytes) => (bytes < 1e9 ? `${Math.max(1, Math.round(bytes / 1e6))} MB` : `${(bytes / 1e9).toFixed(1).replace('.', ',')} GB`);
 const hours = (/** @type {number} */ s) => (s < 3600 ? `${Math.floor(s / 60)} Minuten` : `${Math.floor(s / 3600)} h ${Math.floor(s / 60) % 60} min`);
 
-/** @param {{ taking: () => void, changed: () => void }} page taking: the input is about to be opened, let go of it */
+/** @param {{ taking: () => void, changed: () => void, making?: () => string }} page taking: the input is about to be opened, let go of it;
+ *   making: a file FUNK is still rendering */
 export function recorder(page) {
   const device = /** @type {HTMLSelectElement} */ ($('tapeDevice'));
   /** @type {import('../audio/recorder.js').Input | null} */ let input = null;
@@ -170,8 +171,9 @@ export function recorder(page) {
     quiet();
     $('sets').replaceChildren(...all.map((set) => {
       const li = el('li'), row = el('div'), running = set.name === take?.name, title = set.name.replace(/^LUNA |\.wav$/g, '');
-      li.append(el('b', title), el('span', running ? 'läuft' : set.unfinished ? 'nicht beendet (anderes Fenster?)' : `${clock(set.seconds)} · ${size(set.size)}`), row);
-      if (running || set.unfinished) return li;
+      const made = set.name === page.making?.();
+      li.append(el('b', title), el('span', made ? 'wird berechnet' : running ? 'läuft' : set.unfinished ? 'nicht beendet (anderes Fenster?)' : `${clock(set.seconds)} · ${size(set.size)}`), row);
+      if (made || running || set.unfinished) return li;
       const play = small('ANHÖREN', async () => {
         quiet();
         const audio = document.createElement('audio');

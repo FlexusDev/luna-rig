@@ -9,7 +9,8 @@ import { SIM_RATE, SimRig } from '../sim/rig.js';
 import { Heart } from './heart.js';
 import { moonOn } from './luna.js';
 import { px } from './pixels.js';
-import { recorder } from './recorder.js';
+import { clock, recorder } from './recorder.js';
+import { funk } from '../spur/funk.js';
 import { draw } from './spectrum.js';
 
 const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -35,7 +36,30 @@ let trouble = '', linkTrouble = '', held = false;
 const tape = recorder({
   taking: () => { if (mic) stopSound(); },
   changed: () => { if (tape.running) void stayAwake(); else if (!mic && !trial) letSleep(); render(); },
+  making: () => radio.making,
 });
+// the same tab, without a cable: what the FM-1 says over its link, rendered on the phone
+const radio = funk({
+  send: (m) => { session.link?.transport.send([m]); return !!session.link; },
+  linked: () => !!session.link && !trial,
+}, {
+  changed: () => { if (radio.running) void stayAwake(); else if (!mic && !trial && !tape.running) letSleep(); render(); },
+  listed: () => tape.show(),
+  clock,
+  awake: () => !!awake && !awake.released,
+});
+session.other = (/** @type {Uint8Array} */ m) => radio.take(m);
+/** @param {'wired' | 'radio'} which */
+function source(which) {
+  for (const id of ['wired', 'radio']) $(id).hidden = id !== which;
+  $('srcWired').classList.toggle('here', which === 'wired');
+  $('srcRadio').classList.toggle('here', which === 'radio');
+  if (which === 'radio') { if (!tape.running) tape.close(); void radio.list(); }
+  render();
+}
+$('srcWired').onclick = () => source('wired');
+$('srcRadio').onclick = () => source('radio');
+$('srcWired').classList.add('here');
 const whole = (/** @type {number} */ v) => String(Math.round(v));
 const said = (/** @type {number} */ v) => v.toFixed(v % 1 && Math.abs(v) < 10 ? 1 : 0).replace('.', ',').replace(/,0$/, '');
 
@@ -65,12 +89,13 @@ function render() {
   if (!$('rig').hidden) renderRig();
   if (!$('status').hidden) renderStatus();
   if (!$('connect').hidden) renderConnect();
-  if (!$('tape').hidden) tape.render();
-  document.querySelector('nav [data-tab=tape]')?.classList.toggle('rec', tape.running);
+  if (!$('tape').hidden) { tape.render(); radio.render(); }
+  document.querySelector('nav [data-tab=tape]')?.classList.toggle('rec', tape.running || radio.running);
 }
 
 function alarmText() {
   if (tape.alarm()) return tape.alarm();
+  if (radio.alarm()) return radio.alarm();
   if (trouble) return trouble;
   if (session.link?.unanswered) return 'FM-1 antwortet nicht. Nichts geändert?';
   if (session.canSend && session.eq.bypass && !held) return 'RIG-EQ IST AUS. VORHER antippen schaltet ihn ein.';
@@ -173,7 +198,7 @@ function renderConnect() {
 
 /** @type {WakeLockSentinel | null} */ let awake = null;
 async function stayAwake() {
-  if (!(mic || trial || tape.running) || document.visibilityState !== 'visible' || (awake && !awake.released)) return;
+  if (!(mic || trial || tape.running || radio.running) || document.visibilityState !== 'visible' || (awake && !awake.released)) return;
   awake = await navigator.wakeLock?.request('screen').catch(() => null) ?? null;
 }
 document.addEventListener('visibilitychange', stayAwake);
@@ -183,7 +208,7 @@ function stopSound() {
   mic?.stop(); mic = null;
   if (trial) { trial.stop(); trial = null; session.disconnect(); }
   session.ear = null; session.picture = null; heart.forget(); session.startOver();
-  if (!tape.running) letSleep();
+  if (!tape.running && !radio.running) letSleep();
 }
 async function startMic() {
   if (tape.running) return;

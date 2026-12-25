@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <!-- nothing leaves the phone: the browser itself refuses any other address -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data:; media-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -49,6 +49,22 @@
   </section>
   <section id="tape" hidden>
     <p id="tapeFound" class="found" hidden></p>
+    <div class="pair" id="sources">
+      <button id="srcWired"><b data-px="EINGANG"></b><span>Kabel oder Mikro</span></button>
+      <button id="srcRadio"><b data-px="FUNK"></b><span>Bluetooth</span></button>
+    </div>
+    <div id="radio" hidden>
+      <h2 id="funkTime"></h2>
+      <button id="funkRec" class="act"><b id="funkWord"></b><span id="funkNote"></span></button>
+      <progress id="funkBar" hidden></progress>
+      <p id="funkFacts" class="note"></p>
+      <button id="funkGive" class="wide thin" hidden><b data-px="OHNE REST BEENDEN"></b></button>
+      <label class="line">FUNK-Datei <input id="funkFile" type="file"></label>
+      <p id="funkFileNote" class="note"></p>
+      <div id="funkSets" class="note"></div>
+      <ul id="funkTracks"></ul>
+    </div>
+    <div id="wired">
     <h2 id="tapeTime"></h2>
     <div class="meter" aria-label="Pegel"><i><u id="levelL"></u></i><i><u id="levelR"></u></i></div>
     <button id="rec" class="act"><b id="recWord"></b><span id="recNote"></span></button>
@@ -58,6 +74,7 @@
     <p id="tapeSees" class="note" hidden></p>
     <button id="tapeLook" class="wide thin"><b data-px="KABEL PRÜFEN"></b></button>
     <button id="tapeOff" class="wide thin" hidden><b data-px="TON AUS"></b></button>
+    </div>
     <ul id="sets"></ul>
   </section>
   <section id="connect" hidden>

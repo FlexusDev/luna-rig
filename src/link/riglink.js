@@ -12,7 +12,7 @@ const ANSWER_MS = 1500, SILENT_MS = 6500, DEAF_MS = 5000;
 export class RigLink {
   /**
    * @param {import('./transport.js').Transport} transport
-   * @param {{ band: (index: number, db: number) => void, change: () => void, closed: () => void }} on
+   * @param {{ band: (index: number, db: number) => void, change: () => void, closed: () => void, other?: (m: Uint8Array) => void }} on
    * @param {{ now: () => number }} [clock]
    */
   constructor(transport, on, clock = performance) {
@@ -55,7 +55,7 @@ export class RigLink {
   /** @param {Uint8Array} m */
   receive(m) {
     const p = parse(m);
-    if (!p) return;
+    if (!p) return this.on.other?.(m);
     this.heard = this.clock.now();
     if (p.kind === 'band') return this.on.band(p.index, p.db);
     if (p.kind === 'hello') this.version = p.version;

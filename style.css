@@ -66,6 +66,16 @@ nav button.rec { color: var(--red); border-color: var(--red); }
 
 #tape { overflow-y: auto; }
 #tape > * { flex: none; }
+#wired, #radio { display: flex; flex-direction: column; gap: 10px; }
+#wired[hidden], #radio[hidden] { display: none; }
+#sources button.here { outline: 3px solid var(--ice); outline-offset: -3px; }
+#funkTime { --h: 56px; margin: 8px 0 4px; }
+#funkBar { width: 100%; accent-color: var(--ice); }
+#funkTracks { list-style: none; padding: 0; display: grid; gap: 10px; }
+#funkTracks li { display: grid; gap: 6px; font-size: 15px; color: var(--mid); }
+#funkTracks div { display: flex; gap: 6px; }
+#funkTracks button { flex: 1; min-height: 48px; font-size: 14px; }
+#funkTracks button.sure { background: var(--red); color: var(--black); }
 .found { padding: 8px 10px; border: 2px solid var(--ice); color: var(--ice); font-size: 15px; }
 #tapeTime { --h: 56px; margin: 8px 0 4px; }
 .meter { display: grid; gap: 4px; }
