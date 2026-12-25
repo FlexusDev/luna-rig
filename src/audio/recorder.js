@@ -16,6 +16,18 @@ export const mend = () => new Promise((done) => {
 });
 
 /**
+ * What the phone sees on its cable, in words for the player. Sound and MIDI come over the same cable, so one tells about the other.
+ * @param {string[]} inputs names of the audio inputs @param {string[] | null} midi names of the MIDI ports, null: not to be asked
+ */
+export function whatIsThere(inputs, midi) {
+  const cable = inputs.find((n) => CABLE.test(n)), names = `Ton-Eingänge: ${inputs.map((n) => n || 'ohne Namen').join(', ') || 'keine'}. MIDI: ${midi ? midi.join(', ') || 'nichts' : 'nicht erlaubt'}.`;
+  if (cable) return `KABEL GUT: „${cable}“ ist da. Oben bei Eingang wählen. ${names}`;
+  if (midi?.length) return `KABEL GUT, ABER KEIN TON: das Telefon sieht das Gerät nur als MIDI. ${names}`;
+  if (!midi) return `KEIN USB-TON ZU SEHEN. Ob das Kabel gut ist, zeigt erst MIDI: bitte erlauben und nochmal tippen. ${names}`;
+  return `NICHTS AM KABEL. Anderes Kabel (Daten, nicht nur Laden) oder OTG-Adapter probieren, OTG in den Einstellungen einschalten. ${names}`;
+}
+
+/**
  * @typedef {{ peak: [number, number], clipped: boolean, sides: 'stereo' | 'mono' | null, bytes: number }} Level
  * @typedef {{ level: (l: Level) => void, stopped: (why: 'full' | 'long' | 'asked' | 'failed') => void, gone: () => void }} Hears
  * @typedef {{

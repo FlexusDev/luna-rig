@@ -1,7 +1,8 @@
 /** The AUFNAHME tab: one input, one big button, and the recordings on the phone. */
 import { microphones, micHere } from '../audio/mic.js';
-import { CABLE, mend, openInput } from '../audio/recorder.js';
+import { CABLE, mend, openInput, whatIsThere } from '../audio/recorder.js';
 import { fileOf, keepForGood, kept, nameFor, remove, rename, renamed, room, shelfHere } from '../audio/shelf.js';
+import { midiNames } from '../link/webmidi.js';
 import { px } from './pixels.js';
 
 const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -65,14 +66,34 @@ export function recorder(page) {
         },
       });
       input = got; heardAt = performance.now();
-      const all = await microphones();
-      device.replaceChildren(...all.map((d, i) => new Option(d.label || `Mikro ${i + 1}`, d.id, false, d.id === got.id)));
+      await inputs();
     } catch (e) {
       trouble = !micHere() ? 'Kein Ton: die Seite braucht HTTPS.' : e instanceof DOMException && e.name === 'NotAllowedError' ? 'Mikro nicht erlaubt. In den Browser-Einstellungen freigeben.' : 'Eingang geht nicht auf.';
     }
     opening = false;
     if ($('tape').hidden) close(); // the player has gone elsewhere meanwhile
     page.changed();
+  }
+
+  /** the inputs as they are now @returns {Promise<string | undefined>} a cable that is there and not in use */
+  async function inputs() {
+    const all = await microphones(), cable = all.find((d) => CABLE.test(d.label));
+    device.replaceChildren(...all.map((d, i) => new Option(d.label || `Mikro ${i + 1}`, d.id, false, d.id === input?.id)));
+    return cable && input && !CABLE.test(input.label) ? cable.id : undefined;
+  }
+  /** plugged in after TON AN: go over to the cable, but never in the middle of a set */
+  async function plugged() {
+    if (!input || opening) return;
+    const cable = await inputs();
+    if (cable && !take) await open(cable);
+  }
+  async function look() {
+    $('tapeSees').hidden = false;
+    $('tapeSees').textContent = 'Moment ...';
+    if (!input) await open(); // names are only told once an input was allowed
+    const midi = await midiNames();
+    $('tapeSees').textContent = whatIsThere((await microphones()).map((d) => d.label), midi);
+    await plugged();
   }
 
   async function press() {
@@ -132,6 +153,7 @@ export function recorder(page) {
     $('tapeDeviceLine').hidden = !input;
     device.disabled = !!take;
     $('tapeOff').hidden = !input || !!take;
+    $('tapeLook').hidden = !!take;
     $('sets').classList.toggle('running', !!take);
   }
 
@@ -203,6 +225,8 @@ export function recorder(page) {
   $('rec').onclick = press;
   device.onchange = () => void open(device.value);
   $('tapeOff').onclick = close;
+  $('tapeLook').onclick = () => void look();
+  navigator.mediaDevices?.addEventListener('devicechange', () => void plugged());
   addEventListener('beforeunload', (e) => { if (take) e.preventDefault(); });
   setInterval(async () => { if (take) { free = await room().catch(() => undefined); page.changed(); } }, 5000);
 

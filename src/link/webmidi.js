@@ -3,6 +3,12 @@ import { Trouble } from './transport.js';
 export const midiHere = () => 'requestMIDIAccess' in navigator;
 const OURS = /fm-?1/i;
 
+/** @returns {Promise<string[] | null>} the names of what is plugged in; null: not here or not allowed */
+export async function midiNames() {
+  const access = midiHere() ? await navigator.requestMIDIAccess().catch(() => null) : null;
+  return access && [...access.inputs.values()].filter((p) => p.state !== 'disconnected').map((p) => p.name ?? 'ohne Namen');
+}
+
 /** USB and whatever else the system lists as MIDI. @returns {import('./transport.js').Transport} */
 export function midiTransport() {
   /** @type {MIDIInput | undefined} */ let input;
