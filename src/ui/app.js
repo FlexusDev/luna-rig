@@ -10,6 +10,7 @@ import { Heart } from './heart.js';
 import { moonOn } from './luna.js';
 import { px } from './pixels.js';
 import { clock, recorder } from './recorder.js';
+import { keyIn } from '../spur/sealed.js';
 import { funk } from '../spur/funk.js';
 import { draw } from './spectrum.js';
 
@@ -39,6 +40,7 @@ const tape = recorder({
   making: () => radio.making,
 });
 // the same tab, without a cable: what the FM-1 says over its link, rendered on the phone
+const byCode = !!keyIn(location.hash); // opened by the QR code that brings the FUNK file
 const radio = funk({
   send: (m) => { session.link?.transport.send([m]); return !!session.link; },
   linked: () => !!session.link && !trial,
@@ -278,5 +280,6 @@ $('trial').onclick = startTrial;
 setInterval(() => { if (!$('rig').hidden) draw(canvas, session.ear?.shown ?? null, session.findings, session.chosen, session.eq); }, 80);
 setInterval(render, 1000); // an FM-1 that falls silent sends nothing that would say so
 show('rig');
+if (byCode) { show('tape'); source('radio'); }
 void tape.rescue().then((found) => { if (found) show('tape'); });
 if ('serviceWorker' in navigator) void navigator.serviceWorker.register('sw.js').catch(() => {});

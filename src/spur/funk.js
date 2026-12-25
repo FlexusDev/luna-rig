@@ -1,10 +1,11 @@
 /** AUFNAHME, source FUNK: the FM-1 says over Bluetooth what happens, the phone renders it (PROTOCOL.md, SPUR). */
 import { nameFor } from '../audio/shelf.js';
 import { px } from '../ui/pixels.js';
-import { readFunk } from './file.js';
+import { crc32, readFunk } from './file.js';
 import { Recording } from './recording.js';
 import { DONE, STOP, command } from './wire.js';
-import { dropTrack, keepFile, keptFile, tracks } from './store.js';
+import { SEALED, keyIn, unseal } from './sealed.js';
+import { dropTrack, keepFile, keepKey, keptFile, keptKey, tracks } from './store.js';
 
 const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const REFUSED = /** @type {Record<string, string>} */ ({
@@ -120,15 +121,30 @@ export function funk(radio, page) {
     page.changed();
   }
 
-  /** @param {File} file */
-  async function choose(file) {
-    const bytes = new Uint8Array(await file.arrayBuffer()), read = readFunk(bytes);
+  /** @param {Uint8Array} bytes */
+  async function choose(bytes) {
+    const read = readFunk(bytes);
     if (typeof read === 'string') { trouble = read; page.changed(); return; }
     funkFile = read;
     trouble = '';
     await keepFile(bytes).catch(() => { trouble = 'Die Datei ließ sich nicht behalten: beim nächsten Start neu wählen.'; });
     showSets();
     page.changed();
+  }
+  /** the page's own copy, if this phone has the key: taken when it is another than the one here. Without a network the one here stays */
+  async function fetchFile() {
+    const linked = keyIn(location.hash);
+    if (linked) history.replaceState(null, '', location.pathname + location.search); // the key does not stay in the address
+    const key = linked || await keptKey();
+    if (!key) return;
+    const answer = await fetch(SEALED, { cache: 'no-cache' }).catch(() => null);
+    if (!answer?.ok) { if (!funkFile) trouble = 'Die FUNK-Datei ließ sich nicht laden. Mit Internet neu öffnen.'; return; }
+    const bytes = await unseal(new Uint8Array(await answer.arrayBuffer()), key), read = bytes && readFunk(bytes);
+    if (!bytes || !read || typeof read === 'string') { if (!funkFile || linked) trouble = 'Der Schlüssel passt nicht zur FUNK-Datei. QR-Code neu scannen.'; return; }
+    if (linked) await keepKey(linked).catch(() => {}); // only a key that fits takes the place of the one before
+    if (rec || name || (funkFile && funkFile.code === read.code && funkFile.crc === read.crc && crc32(funkFile.wasm) === crc32(read.wasm))) return;
+    await choose(bytes);
+    if (!trouble) said = 'Die FUNK-Datei ist geladen.';
   }
   function showSets() {
     $('funkSets').replaceChildren(...(funkFile?.sets ?? []).map((s) => {
@@ -190,21 +206,21 @@ export function funk(radio, page) {
     $('funkNote').textContent = phase === 'asking' ? 'frage den FM-1 ...'
       : phase === 'running' ? (sure ? 'nochmal tippen: Ende' : 'nimmt auf')
       : phase === 'stopping' ? 'hole den Rest ...'
-      : name ? 'rechnet' : !funkFile ? 'erst die FUNK-Datei wählen' : !radio.linked() ? 'erst FM-1 unter VERBINDEN' : 'am FM-1 STOP, dann hier tippen';
+      : name ? 'rechnet' : !funkFile ? 'erst den QR-Code scannen' : !radio.linked() ? 'erst FM-1 unter VERBINDEN' : 'am FM-1 STOP, dann hier tippen';
     button.className = `act ${phase === 'running' || phase === 'asking' ? (sure ? 'sure' : 'running') : ''}`;
     const bar = /** @type {HTMLProgressElement} */ ($('funkBar'));
     bar.hidden = !name || !total || !ending && !!rec;
     bar.max = total || 1; bar.value = rendered;
     $('funkGive').hidden = !(phase === 'stopping' && (!radio.linked() || performance.now() - (rec?.heardAt ?? 0) > 4000));
     $('funkFacts').textContent = facts();
-    $('funkFileNote').textContent = funkFile ? 'FUNK-Datei ist auf dem Telefon.' : 'Einmal die Datei luna-funk.lrig wählen, die zum FM-1 gehört. Sie bleibt nur auf diesem Telefon.';
+    $('funkFileNote').textContent = funkFile ? 'FUNK-Datei ist auf dem Telefon.' : 'Einmal den QR-Code vom Mac scannen, dann holt die App die Datei selbst. Oder luna-funk.lrig hier wählen.';
     /** @type {HTMLInputElement} */ ($('funkFile')).disabled = !!rec || !!name;
   }
 
   $('funkRec').onclick = press;
   $('funkGive').onclick = () => { rec?.finish('left'); settle(); };
   const file = /** @type {HTMLInputElement} */ ($('funkFile'));
-  file.onchange = () => { if (file.files?.[0]) void choose(file.files[0]); };
+  file.onchange = () => { const f = file.files?.[0]; if (f) void f.arrayBuffer().then((b) => choose(new Uint8Array(b))); };
   addEventListener('beforeunload', (e) => { if (rec || name) e.preventDefault(); });
   setInterval(() => {
     if (!rec || rec.phase === 'over') return;
@@ -216,7 +232,7 @@ export function funk(radio, page) {
     const read = bytes && readFunk(bytes);
     if (read && typeof read !== 'string') { funkFile = read; showSets(); }
     page.changed();
-  });
+  }).then(fetchFile).finally(page.changed);
 
   return {
     /** a recording or a render is under way */ get running() { return !!rec || !!name; },
