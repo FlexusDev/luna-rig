@@ -282,4 +282,8 @@ setInterval(render, 1000); // an FM-1 that falls silent sends nothing that would
 show('rig');
 if (byCode) { show('tape'); source('radio'); }
 void tape.rescue().then((found) => { if (found) show('tape'); });
-if ('serviceWorker' in navigator) void navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  const before = !!navigator.serviceWorker.controller; // the first visit has nothing to replace
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (before && !mic && !trial && !tape.running && !radio.running && !session.link) location.reload(); });
+  void navigator.serviceWorker.register('sw.js').catch(() => {});
+}

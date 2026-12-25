@@ -134,7 +134,10 @@ export function funk(radio, page) {
   /** the page's own copy, if this phone has the key: taken when it is another than the one here. Without a network the one here stays */
   async function fetchFile() {
     const linked = keyIn(location.hash);
+    await fetchWith(linked);
     if (linked) history.replaceState(null, '', location.pathname + location.search); // the key does not stay in the address
+  }
+  async function fetchWith(/** @type {string} */ linked) {
     const key = linked || await keptKey();
     if (!key) return;
     const answer = await fetch(SEALED, { cache: 'no-cache' }).catch(() => null);
