@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>LUNA RIG</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<!-- nothing leaves the phone: the browser itself refuses any other address -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <button id="logo" aria-label="LUNA zeigen"><svg class="moon" viewBox="0 0 48 48" aria-hidden="true"><use href="#moon"/></svg></button>
+  <h1 data-px="LUNA RIG"></h1>
+  <button id="source" class="chip"></button>
+</header>
+<p id="alarm" role="status" hidden></p>
+<main>
+  <section id="rig">
+    <div class="say">
+      <canvas id="little" aria-hidden="true"></canvas>
+      <h2 id="word"></h2>
+      <p id="hz"></p>
+      <p id="much"></p>
+    </div>
+    <canvas id="spectrum" aria-label="Spektrum"></canvas>
+    <div id="others"></div>
+    <button id="act" class="act"><b id="actWord"></b><span id="actNote"></span></button>
+    <div class="pair">
+      <button id="compare"><b data-px="VORHER"></b><span>halten</span></button>
+      <button id="back"><b id="backWord"></b><span id="backNote"></span></button>
+    </div>
+  </section>
+  <section id="status" hidden>
+    <div class="next"><svg class="moon big" viewBox="0 0 48 48" aria-hidden="true"><use href="#moon"/></svg><div><h2 id="nextWord"></h2><p id="nextBars"></p></div></div>
+    <dl>
+      <div><dt>PEGEL</dt><dd id="loudness"></dd><i><u id="loudnessBar"></u></i></div>
+      <div><dt>LIMITER</dt><dd id="limiter"></dd><i><u id="limiterBar"></u></i></div>
+      <div><dt>AKKU</dt><dd id="battery"></dd><i id="batteryBars"><u></u><u></u><u></u><u></u></i></div>
+      <div><dt>CPU</dt><dd id="cpu"></dd><i><u id="cpuBar"></u></i></div>
+    </dl>
+    <p id="statusNote" class="note"></p>
+  </section>
+  <section id="tape" hidden>
+    <p id="tapeFound" class="found" hidden></p>
+    <h2 id="tapeTime"></h2>
+    <div class="meter" aria-label="Pegel"><i><u id="levelL"></u></i><i><u id="levelR"></u></i></div>
+    <button id="rec" class="act"><b id="recWord"></b><span id="recNote"></span></button>
+    <p id="tapeRoom" class="note"></p>
+    <label class="line" id="tapeDeviceLine" hidden>Eingang <select id="tapeDevice"></select></label>
+    <p id="tapeFacts" class="note"></p>
+    <button id="tapeOff" class="wide thin" hidden><b data-px="TON AUS"></b></button>
+    <ul id="sets"></ul>
+  </section>
+  <section id="connect" hidden>
+    <h2 data-px="1 MIKRO"></h2>
+    <button id="mic" class="wide"><b id="micWord"></b><span id="micNote"></span></button>
+    <label class="line" id="deviceLine" hidden>Eingang <select id="device"></select></label>
+    <label class="line">Kalibrierung <input id="calibration" type="file" accept=".txt,.cal,.frd,.csv"></label>
+    <p id="micFacts" class="note"></p>
+    <h2 data-px="2 FM-1"></h2>
+    <div class="pair">
+      <button id="ble"><b data-px="FUNK"></b><span id="bleNote"></span></button>
+      <button id="usb"><b data-px="USB"></b><span id="usbNote"></span></button>
+    </div>
+    <p id="linkFacts" class="note"></p>
+    <button id="trial" class="wide thin"><b id="trialWord"></b><span>FM-1, Raum und Mikro gespielt</span></button>
+  </section>
+</main>
+<button id="luna" aria-label="LUNA, tippen geht zurück" hidden>
+  <canvas id="sky"></canvas>
+  <span id="lunaWord"></span><span id="lunaBars"></span>
+</button>
+<nav>
+  <button data-tab="rig" data-px="RIG"></button>
+  <button data-tab="status" data-px="STATUS"></button>
+  <button data-tab="tape" data-px="AUFNAHME"></button>
+  <button data-tab="connect" data-px="START"></button>
+</nav>
+<svg class="stock" width="0" height="0" aria-hidden="true">
+  <symbol id="moon" viewBox="0 0 48 48">
+    <path class="m1" d="M45.73 20.92A22.00 22.00 0 1 1 8.83 6.97 20.72 20.72 0 1 0 45.73 20.92Z"/>
+    <path class="m2" d="M33.61 4.08A17.02 17.02 0 1 1 9.93 25.40 16.19 16.19 0 1 0 33.61 4.08Z"/>
+    <path class="m3" d="M30.04 24.93A13.19 13.19 0 1 1 20.92 1.86 12.58 12.58 0 1 0 30.04 24.93Z"/>
+  </symbol>
+</svg>
+<script type="module" src="src/ui/app.js"></script>
+</body>
+</html>
