@@ -42,8 +42,10 @@ export function verdict(stat, why, file = {}) {
 
 /**
  * @param {{ send: (m: Uint8Array) => boolean, linked: () => boolean }} radio send: false if there is no link
- * @param {{ changed: () => void, listed: () => void, clock: (seconds: number) => string, awake: () => boolean }} page listed: the
- *   recordings changed; awake: the screen is being kept on
+ * @param {{ changed: () => void, listed: () => void, clock: (seconds: number) => string, awake: () => boolean,
+ *   film: { began: (name: string) => void, heard: (now: number, seconds: number) => void, over: () => void, ready: () => void } }} page
+ *   listed: the recordings changed; awake: the screen is being kept on; film: the camera beside it: a recording has begun, reaches so
+ *   far, has ended, lies there as a file
  */
 export function funk(radio, page) {
   /** @type {Recording | null} */ let rec = null;
@@ -65,10 +67,11 @@ export function funk(radio, page) {
         said = trouble || verdict(m.stat, rec?.why ?? '', m) || 'Fertig. Unten anhören und sichern.';
         total = m.stat.seconds;
         name = ''; rec = null; ending = false;
-        void list(); page.listed();
+        void list(); page.listed(); page.film.ready();
       } else {
         trouble = 'Speichern geht nicht: kein Platz oder Speicher gesperrt.';
         rec?.stop(); name = ''; rec = null; ending = false;
+        page.film.over();
       }
       page.changed();
     };
@@ -76,6 +79,7 @@ export function funk(radio, page) {
       trouble = 'Berechnen abgebrochen. Die Spur unten: NEU BERECHNEN.';
       worker?.terminate(); worker = null;
       rec?.stop(); name = ''; rec = null; ending = false;
+      page.film.over();
       page.changed();
     };
     return worker;
@@ -88,7 +92,9 @@ export function funk(radio, page) {
       rendered = 0; differs = 0;
       work().postMessage({ kind: 'start', name, wasm: funkFile?.wasm, pack: funkFile?.pack });
       page.listed();
+      page.film.began(name);
     }
+    if (rec) page.film.heard(performance.now(), rec.span.seconds);
     work().postMessage({ kind: 'bytes', bytes });
     const box = rec?.span.box;
     if (box && funkFile && (box.code !== funkFile.code || box.crc !== funkFile.crc)) {
@@ -100,6 +106,7 @@ export function funk(radio, page) {
   /** after the recording is over: the worker finishes the file */
   function settle() {
     if (!rec || rec.phase !== 'over') return;
+    page.film.over();
     total = rec.span.seconds;
     if (!name) { // nothing was recorded
       if (rec.why === 'refused') trouble = REFUSED[rec.said] ?? 'Der FM-1 sagt nein.';

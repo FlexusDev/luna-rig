@@ -54,11 +54,20 @@
       <button id="srcRadio"><b data-px="FUNK"></b><span>Bluetooth</span></button>
     </div>
     <div id="radio" hidden>
+      <div id="filmBox" hidden>
+        <video id="filmSee" muted autoplay playsinline></video>
+        <span id="filmLight" hidden></span>
+        <div class="pair"><button id="filmTurn"><b data-px="ANDERE"></b><span>Kamera wechseln</span></button><button id="filmRec"><b id="filmWord"></b><span id="filmNote"></span></button></div>
+      </div>
+      <button id="filmOn" class="wide thin"><b id="filmOnWord"></b><span id="filmFacts"></span></button>
       <h2 id="funkTime"></h2>
       <button id="funkRec" class="act"><b id="funkWord"></b><span id="funkNote"></span></button>
       <progress id="funkBar" hidden></progress>
       <p id="funkFacts" class="note"></p>
       <button id="funkGive" class="wide thin" hidden><b data-px="OHNE REST BEENDEN"></b></button>
+      <p id="filmSaid" class="note" hidden></p>
+      <progress id="filmBar" max="1" hidden></progress>
+      <ul id="films"></ul>
       <label class="line">FUNK-Datei <input id="funkFile" type="file"></label>
       <p id="funkFileNote" class="note"></p>
       <div id="funkSets" class="note"></div>

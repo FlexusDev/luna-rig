@@ -12,6 +12,7 @@ import { px } from './pixels.js';
 import { clock, recorder } from './recorder.js';
 import { keyIn } from '../spur/sealed.js';
 import { funk } from '../spur/funk.js';
+import { camera } from '../clip/film.js';
 import { draw } from './spectrum.js';
 
 const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -41,6 +42,11 @@ const tape = recorder({
 });
 // the same tab, without a cable: what the FM-1 says over its link, rendered on the phone
 const byCode = !!keyIn(location.hash); // opened by the QR code that brings the FUNK file
+const film = camera({
+  changed: () => { if (film.running) void stayAwake(); else if (!mic && !trial && !tape.running && !radio.running) letSleep(); render(); },
+  clock,
+  making: () => radio.making,
+});
 const radio = funk({
   send: (m) => { session.link?.transport.send([m]); return !!session.link; },
   linked: () => !!session.link && !trial,
@@ -49,6 +55,7 @@ const radio = funk({
   listed: () => tape.show(),
   clock,
   awake: () => !!awake && !awake.released,
+  film,
 });
 session.other = (/** @type {Uint8Array} */ m) => radio.take(m);
 /** @param {'wired' | 'radio'} which */
@@ -56,7 +63,7 @@ function source(which) {
   for (const id of ['wired', 'radio']) $(id).hidden = id !== which;
   $('srcWired').classList.toggle('here', which === 'wired');
   $('srcRadio').classList.toggle('here', which === 'radio');
-  if (which === 'radio') { if (!tape.running) tape.close(); void radio.list(); }
+  if (which === 'radio') { if (!tape.running) tape.close(); void radio.list(); void film.list(); } else film.close();
   render();
 }
 $('srcWired').onclick = () => source('wired');
@@ -73,7 +80,7 @@ const COMES = ['', 'BREAK', 'BUILD', 'DROP', 'TRACK'];
 /** @param {string} tab */
 function show(tab) {
   for (const id of ['rig', 'status', 'tape', 'connect']) $(id).hidden = id !== tab;
-  if (tab === 'tape') tape.show(); else if (!tape.running) tape.close();
+  if (tab === 'tape') tape.show(); else { if (!tape.running) tape.close(); film.close(); }
   for (const b of document.querySelectorAll('nav button')) b.classList.toggle('here', /** @type {HTMLElement} */ (b).dataset.tab === tab);
   render();
 }
@@ -91,13 +98,14 @@ function render() {
   if (!$('rig').hidden) renderRig();
   if (!$('status').hidden) renderStatus();
   if (!$('connect').hidden) renderConnect();
-  if (!$('tape').hidden) { tape.render(); radio.render(); }
+  if (!$('tape').hidden) { tape.render(); radio.render(); film.render(); }
   document.querySelector('nav [data-tab=tape]')?.classList.toggle('rec', tape.running || radio.running);
 }
 
 function alarmText() {
   if (tape.alarm()) return tape.alarm();
   if (radio.alarm()) return radio.alarm();
+  if (film.alarm()) return film.alarm();
   if (trouble) return trouble;
   if (session.link?.unanswered) return 'FM-1 antwortet nicht. Nichts geändert?';
   if (session.canSend && session.eq.bypass && !held) return 'RIG-EQ IST AUS. VORHER antippen schaltet ihn ein.';
@@ -200,7 +208,7 @@ function renderConnect() {
 
 /** @type {WakeLockSentinel | null} */ let awake = null;
 async function stayAwake() {
-  if (!(mic || trial || tape.running || radio.running) || document.visibilityState !== 'visible' || (awake && !awake.released)) return;
+  if (!(mic || trial || tape.running || radio.running || film.running) || document.visibilityState !== 'visible' || (awake && !awake.released)) return;
   awake = await navigator.wakeLock?.request('screen').catch(() => null) ?? null;
 }
 document.addEventListener('visibilitychange', stayAwake);
@@ -210,7 +218,7 @@ function stopSound() {
   mic?.stop(); mic = null;
   if (trial) { trial.stop(); trial = null; session.disconnect(); }
   session.ear = null; session.picture = null; heart.forget(); session.startOver();
-  if (!tape.running && !radio.running) letSleep();
+  if (!tape.running && !radio.running && !film.running) letSleep();
 }
 async function startMic() {
   if (tape.running) return;
@@ -284,6 +292,6 @@ if (byCode) { show('tape'); source('radio'); }
 void tape.rescue().then((found) => { if (found) show('tape'); });
 if ('serviceWorker' in navigator) {
   const before = !!navigator.serviceWorker.controller; // the first visit has nothing to replace
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (before && !mic && !trial && !tape.running && !radio.running && !session.link) location.reload(); });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (before && !mic && !trial && !tape.running && !radio.running && !film.running && !session.link) location.reload(); });
   void navigator.serviceWorker.register('sw.js').catch(() => {});
 }

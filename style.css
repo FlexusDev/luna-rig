@@ -71,6 +71,18 @@ nav button.rec { color: var(--red); border-color: var(--red); }
 #sources button.here { outline: 3px solid var(--ice); outline-offset: -3px; }
 #funkTime { --h: 56px; margin: 8px 0 4px; }
 #funkBar { width: 100%; accent-color: var(--ice); }
+#filmBox { position: relative; display: grid; gap: 10px; }
+#filmSee { width: 100%; max-height: 46vh; object-fit: contain; background: var(--panel); }
+#filmLight { position: absolute; top: 10px; left: 10px; width: 18px; height: 18px; background: var(--red); }
+#filmRec.running { background: var(--red); color: var(--black); } #filmRec.running span { color: var(--black); }
+#filmBar { width: 100%; accent-color: var(--ice); }
+#films { list-style: none; padding: 0; display: grid; gap: 14px; }
+#films li { display: grid; gap: 6px; border-top: 2px solid var(--ice-dim); padding-top: 10px; }
+#films li span { font-size: 15px; font-weight: 500; color: var(--mid); }
+#films li div { display: flex; flex-wrap: wrap; gap: 6px; }
+#films button { flex: 1; min-height: 48px; padding: 0 8px; font-size: 14px; }
+#films button.sure { background: var(--red); color: var(--black); }
+#films video { width: 100%; max-height: 60vh; background: var(--panel); }
 #funkTracks { list-style: none; padding: 0; display: grid; gap: 10px; }
 #funkTracks li { display: grid; gap: 6px; font-size: 15px; color: var(--mid); }
 #funkTracks div { display: flex; gap: 6px; }
